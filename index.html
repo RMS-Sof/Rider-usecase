@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Campus Ride Allocation System</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f8;
+        margin: 20px;
+    }
+    h1 {
+        color: #003366;
+    }
+    .container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    .panel {
+        background: #ffffff;
+        padding: 15px;
+        border-radius: 6px;
+        box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    button {
+        margin-top: 10px;
+        padding: 6px 12px;
+        cursor: pointer;
+    }
+    pre {
+        background: #eef2f5;
+        padding: 10px;
+        overflow-x: auto;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Campus Ride Allocation System (Conceptual Simulator)</h1>
+<p> Designed by Prof. Rahul M. Samant | HOD-IT, NBNSTIC</p>
+
+<div class="container">
+
+    <div class="panel">
+        <h3>System State</h3>
+        <button onclick="addRequest()">Add Ride Request</button>
+        <button onclick="toggleFailure()">Toggle Sensor Failure</button>
+        <pre id="stateView"></pre>
+    </div>
+
+    <div class="panel">
+        <h3>Decision Engine</h3>
+        <button onclick="allocate()">Allocate Shuttle</button>
+        <pre id="decisionView"></pre>
+    </div>
+
+</div>
+
+<script>
+/* -------------------------
+   MODEL (Abstraction Layer)
+--------------------------*/
+
+let shuttles = [
+    { id: 1, location: 2, battery: 80, capacity: 2 },
+    { id: 2, location: 8, battery: 40, capacity: 1 }
+];
+
+let requests = [];
+let sensorFailure = false;
+
+/* -------------------------
+   UTILITY FUNCTIONS
+--------------------------*/
+
+function distance(a, b) {
+    return Math.abs(a - b);
+}
+
+/* -------------------------
+   ALLOCATION ALGORITHM
+--------------------------*/
+
+function allocateShuttle(request) {
+    let candidates = shuttles.filter(s =>
+        s.capacity > 0 && s.battery > 20
+    );
+
+    if (candidates.length === 0) {
+        return "No feasible shuttle available.";
+    }
+
+    // Priority first, then nearest distance
+    candidates.sort((a, b) => {
+        let da = distance(a.location, request.source);
+        let db = distance(b.location, request.source);
+        return da - db;
+    });
+
+    let chosen = candidates[0];
+
+    // Update state
+    chosen.capacity -= 1;
+    chosen.battery -= 10;
+    chosen.location = request.destination;
+
+    return `Request ${request.id} allocated to Shuttle ${chosen.id}`;
+}
+
+/* -------------------------
+   FAILURE SIMULATION
+--------------------------*/
+
+function maybeCorruptLocation(loc) {
+    if (!sensorFailure) return loc;
+    return loc + Math.floor(Math.random() * 3 - 1);
+}
+
+/* -------------------------
+   UI ACTIONS
+--------------------------*/
+
+function addRequest() {
+    let id = requests.length + 1;
+    let req = {
+        id: id,
+        source: maybeCorruptLocation(Math.floor(Math.random() * 10)),
+        destination: Math.floor(Math.random() * 10),
+        priority: Math.random() > 0.7 ? "emergency" : "normal"
+    };
+    requests.push(req);
+    renderState();
+}
+
+function allocate() {
+    if (requests.length === 0) {
+        decisionView.textContent = "No pending requests.";
+        return;
+    }
+    let req = requests.shift();
+    let result = allocateShuttle(req);
+    decisionView.textContent = result;
+    renderState();
+}
+
+function toggleFailure() {
+    sensorFailure = !sensorFailure;
+    renderState();
+}
+
+function renderState() {
+    stateView.textContent =
+        "Shuttles:\n" + JSON.stringify(shuttles, null, 2) +
+        "\n\nRequests:\n" + JSON.stringify(requests, null, 2) +
+        "\n\nSensor Failure: " + sensorFailure;
+}
+
+renderState();
+</script>
+
+</body>
+</html>
